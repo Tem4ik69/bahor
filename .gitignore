@@ -1,0 +1,38 @@
+# Секреты и локальные настройки — никогда в репозиторий
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node и Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+npm-debug.log*
+
+# Файлы, загруженные локально, и копии баз
+media/
+*.sql.gz
+*.dump
+
+# Редакторы и система
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
