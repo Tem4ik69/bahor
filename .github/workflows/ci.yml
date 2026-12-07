@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Скрипты серверов и окружение разработки. Проверки кода (Python,
+  # TypeScript) добавятся вместе с самим кодом
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Скрипты — синтаксис и shellcheck
+        run: |
+          shopt -s nullglob globstar
+          scripts=(deploy/**/*.sh)
+          for f in "${scripts[@]}"; do bash -n "$f"; done
+          shellcheck "${scripts[@]}"
+
+      - name: compose для разработки собирается
+        env:
+          POSTGRES_PASSWORD: ci
+          MEILI_MASTER_KEY: ci-only-key-0123456789
+        run: docker compose -f compose.dev.yml config --quiet
+
+      - name: .env.example без значений секретов
+        run: |
+          # Строки, которые выглядят как ключи и пароли, должны быть пустыми
+          if grep -nE '^[A-Z_]*(PASSWORD|SECRET|_KEY|TOKEN)[A-Z_]*=.+' .env.example; then
+            echo "В .env.example есть значение секрета — оставьте его пустым" >&2
+            exit 1
+          fi
