@@ -1,0 +1,58 @@
+# Окружение для разработки: база, Redis и поиск на своей машине.
+#
+#   cp .env.example .env      # и заполнить пустые значения
+#   docker compose -f compose.dev.yml up -d
+#
+# Порты — только на 127.0.0.1: снаружи машины их не видно.
+# Файлы — не здесь: сразу в настоящее хранилище S3 UzCloud, бакет
+# для разработки (bahor-dev), ключи — в .env.
+name: bahor-dev
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bahor}
+      POSTGRES_USER: ${POSTGRES_USER:-bahor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # С PostgreSQL 18 образ хранит данные в /var/lib/postgresql/18/…
+      - db:/var/lib/postgresql
+      # Расширения (pg_trgm — поиск по похожим словам) — при первом запуске
+      - ./deploy/dev/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  search:
+    image: getmeili/meilisearch:v1.12
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?задайте MEILI_MASTER_KEY в .env (не короче 16 символов)}
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "127.0.0.1:${MEILI_PORT:-7700}:7700"
+    volumes:
+      - search:/meili_data
+
+volumes:
+  db:
+  redis:
+  search:
