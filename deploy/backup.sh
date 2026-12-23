@@ -111,7 +111,7 @@ finish() {
         rm -f "$plain"
     fi
     if [ -n "$check_box" ]; then
-        docker rm -f "$check_box" > /dev/null 2>&1 || true
+        docker rm -fv "$check_box" > /dev/null 2>&1 || true
     fi
     if [ -n "$check_dir" ]; then
         rm -rf "$check_dir"
@@ -288,8 +288,9 @@ case "$what" in
 
         # Временная база: без сети, вход без пароля — только изнутри
         # контейнера; удаляется при любом исходе (finish)
+        # (-v: данные образа — в анонимном томе, без -v он остаётся на диске)
         check_box=bahor-restore-check
-        docker rm -f "$check_box" > /dev/null 2>&1 || true
+        docker rm -fv "$check_box" > /dev/null 2>&1 || true
         docker run -d --rm --name "$check_box" --network none --memory 1g \
             -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=restore_check \
             "$PG_IMAGE" -c shared_buffers=128MB -c fsync=off -c synchronous_commit=off \
@@ -335,7 +336,7 @@ case "$what" in
             fi
             shares="${shares:+$shares, }$table $share%"
         done
-        docker rm -f "$check_box" > /dev/null 2>&1 || true
+        docker rm -fv "$check_box" > /dev/null 2>&1 || true
         check_box=""
 
         # Файлы: 20 случайных старше двух часов (свежие ещё ждут почасовой
